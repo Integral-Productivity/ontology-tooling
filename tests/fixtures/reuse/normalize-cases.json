@@ -1,0 +1,15 @@
+{
+  "$comment": "Label normalization cases. The lookup server ports the same function and runs these same cases, so both sides agree on what counts as the same label.",
+  "cases": [
+    {"input": "Organization", "expected": "organization"},
+    {"input": "  Organization  ", "expected": "organization"},
+    {"input": "adaptive-cycle", "expected": "adaptive cycle"},
+    {"input": "adaptive - cycle", "expected": "adaptive cycle"},
+    {"input": "adaptive  \t cycle", "expected": "adaptive cycle"},
+    {"input": "Self–Organization", "expected": "self organization"},
+    {"input": "ＨＯＬＯＮ", "expected": "holon"},
+    {"input": "ﬁeld", "expected": "field"},
+    {"input": "Panarchy Theory", "expected": "panarchy theory"},
+    {"input": "", "expected": ""}
+  ]
+}

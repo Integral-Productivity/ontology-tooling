@@ -1,0 +1,21 @@
+{
+  "searchinfo": {"search": "holon"},
+  "search": [
+    {"id": "Q192213", "title": "Q192213", "pageid": 190407, "concepturi": "http://www.wikidata.org/entity/Q192213",
+     "repository": "wikidata", "url": "//www.wikidata.org/wiki/Q192213",
+     "display": {"label": {"value": "Holon", "language": "en"}, "description": {"value": "city in the Tel Aviv District of Israel", "language": "en"}},
+     "label": "Holon", "description": "city in the Tel Aviv District of Israel",
+     "match": {"type": "label", "language": "en", "text": "Holon"}},
+    {"id": "Q55", "title": "Q55", "pageid": 175, "concepturi": "http://www.wikidata.org/entity/Q55",
+     "repository": "wikidata", "url": "//www.wikidata.org/wiki/Q55",
+     "display": {"label": {"value": "Netherlands", "language": "en"}, "description": {"value": "one of the four autonomous countries of the Kingdom of the Netherlands; with territories in the Caribbean", "language": "en"}},
+     "label": "Netherlands", "description": "one of the four autonomous countries of the Kingdom of the Netherlands; with territories in the Caribbean",
+     "match": {"type": "alias", "language": "frr", "text": "Holön"}, "aliases": ["Holön"]},
+    {"id": "Q14542105", "title": "Q14542105", "pageid": 16213267, "concepturi": "http://www.wikidata.org/entity/Q14542105",
+     "repository": "wikidata", "url": "//www.wikidata.org/wiki/Q14542105",
+     "display": {"label": {"value": "Holoneurus", "language": "en"}, "description": {"value": "genus of insects", "language": "en"}},
+     "label": "Holoneurus", "description": "genus of insects",
+     "match": {"type": "label", "language": "en", "text": "Holoneurus"}}
+  ],
+  "success": 1
+}

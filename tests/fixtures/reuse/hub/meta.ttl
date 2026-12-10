@@ -1,0 +1,7 @@
+@prefix meta: <https://hub.example.org/meta#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+meta:Group a skos:Concept ; skos:prefLabel "Meta Work Group"@en ; skos:altLabel "group"@en ;
+  skos:definition "A set of people who practice together."@en .
+skos:Concept a owl:Class .

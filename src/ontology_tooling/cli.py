@@ -1,4 +1,4 @@
-"""Command line: ``ontology-tooling build | check-iris | validate``.
+"""Command line: ``ontology-tooling build | check-iris | validate | discover``.
 
 Run from an ontology repository's root. The ontology defaults to the one
 ``ontology/*.ttl`` file, the shapes to ``shapes/*.ttl``.
@@ -6,8 +6,12 @@ Run from an ontology repository's root. The ontology defaults to the one
   ontology-tooling build [--out site] [--site-class tools.site_hooks:MySite] [--no-release-snapshots]
   ontology-tooling check-iris [--site site]
   ontology-tooling validate examples/a.ttl [examples/b.ttl ...]   # inputs are merged
+  ontology-tooling discover --topic T --concept L [--concept L ...]  # writes a Reuse Report
+  ontology-tooling floor-labels [--out reuse/floor-labels.json]       # builds the floor label list
+  ontology-tooling reuse-index-entry REPORT --report-url URL          # adds a report to the hub index
 
-Exit status: 0 ok; 1 the check failed (missing pages, hub rule broken, SHACL result); 2 usage.
+Exit status: 0 ok; 1 the check failed (missing pages, hub rule broken, SHACL result,
+a floor source that did not run); 2 usage. The reuse commands need no ontology.
 """
 from __future__ import annotations
 
@@ -19,6 +23,7 @@ from pathlib import Path
 from . import __version__
 from .build import ReleaseError, build, find_ontology
 from .check import HubRuleError, check_site
+from .reuse import commands as reuse_commands
 from .shacl import load, validate_files
 from .site import Site
 
@@ -51,8 +56,13 @@ def main(argv: list[str] | None = None) -> int:
     v = sub.add_parser("validate", help="SHACL-validate data files (merged) against the ontology and shapes")
     v.add_argument("--shapes", type=Path, nargs="+", default=[Path("shapes")])
     v.add_argument("data", type=Path, nargs="+")
+    reuse_commands.add_parsers(sub)
     a = p.parse_args(argv)
 
+    reuse = {"discover": reuse_commands.run_discover, "floor-labels": reuse_commands.run_floor_labels,
+             "reuse-index-entry": reuse_commands.run_index_entry}
+    if a.cmd in reuse:
+        return reuse[a.cmd](a)
     ttl = a.ontology or find_ontology(Path.cwd())
     if a.cmd == "build":
         try:

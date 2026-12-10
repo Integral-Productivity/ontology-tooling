@@ -1,0 +1,24 @@
+@prefix mini: <http://example.org/mini#> .
+@prefix other: <http://example.org/other#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+mini:Widget a owl:Class ;
+  rdfs:label "Widget"@en ;
+  skos:prefLabel "Widget Thing"@en ;
+  skos:altLabel "Gadget"@en ;
+  rdfs:comment "A small made object."@en .
+
+mini:hasPart a owl:ObjectProperty ;
+  rdfs:label "has part" ;
+  skos:definition "Links a whole to one of its parts." .
+
+mini:Holon a skos:Concept ;
+  skos:prefLabel "Holon"@en ;
+  skos:altLabel "whole–part"@en .
+
+mini:unlabeledClass a rdfs:Class .
+
+other:Imported a owl:Class ; rdfs:label "Imported" .

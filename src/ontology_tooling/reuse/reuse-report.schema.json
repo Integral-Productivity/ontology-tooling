@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Integral-Productivity/ontology-tooling/blob/main/src/ontology_tooling/reuse/reuse-report.schema.json",
+  "title": "Reuse Report",
+  "description": "The recorded search for existing ontology terms before a new ontology models its own. One file per topic, in YAML.",
+  "type": "object",
+  "required": ["topic", "slug", "searched_at", "tool_version", "sources", "terms"],
+  "additionalProperties": false,
+  "properties": {
+    "topic": {"type": "string", "minLength": 1},
+    "slug": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "searched_at": {"$ref": "#/$defs/date"},
+    "tool_version": {"type": "string", "minLength": 1},
+    "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/source"}},
+    "terms": {"type": "array", "items": {"$ref": "#/$defs/term"}},
+    "logged_terms_covered": {"type": "array", "items": {"type": "string"}}
+  },
+  "$defs": {
+    "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "source": {
+      "type": "object",
+      "required": ["name", "ran"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "ran": {"type": "boolean"},
+        "reason": {"type": "string", "minLength": 1, "description": "Why the source did not run. Required when ran is false."}
+      },
+      "if": {"properties": {"ran": {"const": false}}},
+      "then": {"required": ["reason"]}
+    },
+    "candidate": {
+      "type": "object",
+      "required": ["source", "iri", "label", "kind", "accepted", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "source": {"type": "string"},
+        "iri": {"type": "string", "minLength": 1},
+        "label": {"type": "string"},
+        "kind": {"type": "string", "description": "owl:Class, owl:ObjectProperty, owl:DatatypeProperty, owl:AnnotationProperty, rdf:Property, rdfs:Class, skos:Concept, or a non-ontology kind such as wikidata-item."},
+        "definition": {"type": "string"},
+        "vocabulary": {"type": "string"},
+        "accepted": {"type": "boolean"},
+        "reason": {"type": "string", "minLength": 1}
+      }
+    },
+    "cross_reference": {
+      "type": "object",
+      "required": ["source", "id", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "source": {"type": "string"},
+        "id": {"type": "string"},
+        "label": {"type": "string"},
+        "iri": {"type": "string"},
+        "description": {"type": "string"}
+      }
+    },
+    "term": {
+      "type": "object",
+      "required": ["label", "searched_at", "outcome", "queries", "candidates"],
+      "additionalProperties": false,
+      "properties": {
+        "label": {"type": "string", "minLength": 1},
+        "alt_labels": {"type": "array", "items": {"type": "string"}},
+        "definition": {"type": "string"},
+        "searched_at": {"$ref": "#/$defs/date"},
+        "outcome": {"enum": ["reuse", "extend", "none_found"]},
+        "matched_iri": {"type": "string", "minLength": 1},
+        "queries": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+        "candidates": {"type": "array", "items": {"$ref": "#/$defs/candidate"}},
+        "cross_references": {"type": "array", "items": {"$ref": "#/$defs/cross_reference"}}
+      },
+      "if": {"properties": {"outcome": {"enum": ["reuse", "extend"]}}},
+      "then": {"required": ["matched_iri"]}
+    }
+  }
+}

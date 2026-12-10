@@ -1,0 +1,12 @@
+{
+  "$comment": "Example ontology-hub reuse index: one entry per searched term.",
+  "entries": [
+    {"normalized_label": "panarchy", "label": "panarchy", "outcome": "none_found", "matched_iri": null, "kind": null,
+     "report": "https://github.com/Integral-Productivity/ontology-hub/blob/main/reuse/reports/panarchy-holarchy.reuse.yaml",
+     "searched_at": "2026-12-09", "prefix": null, "listed": true},
+    {"normalized_label": "decision", "label": "Decision", "outcome": "extend",
+     "matched_iri": "http://www.w3.org/ns/prov#Activity", "kind": "owl:Class",
+     "report": "https://github.com/example/example-ontology/blob/main/docs/reuse/example.reuse.yaml",
+     "searched_at": "2026-12-01", "prefix": "/metawork/", "listed": true}
+  ]
+}
