@@ -145,7 +145,13 @@ ontology-tooling discover --append docs/reuse/holarchy.reuse.yaml --concept hola
 Options: `--concepts FILE` (YAML list, or CSV with `label,alt_labels,definition` and
 alternative labels split by `;`), `--out FILE`, `--covered-log FILE` (open labels from
 the run-time unsearched log; those matched by a searched concept are recorded as
-covered).
+covered). With `--append`, a floor source that fails leaves the report unchanged (exit 1);
+run it again when the source answers.
+
+**Privacy:** `discover` sends each concept label and alternative label as a query to the
+public LOV and Wikidata APIs. This is how the search works, and it applies to the
+concepts of a private (`listed: false`) ontology too. Do not run `discover` on labels
+that must not leave your machine.
 
 `floor-labels` rebuilds the saved label list from the vocabularies' published RDF files
 and the hub's listed ontologies (a `listed: false` prefix is left out):
@@ -168,6 +174,8 @@ ontology-tooling reuse-index-entry docs/reuse/holarchy.reuse.yaml \
 An invalid or incomplete report gives no entries and exit status 1. For a `listed: false`
 prefix the entries are withheld until the repository is public (exit 0); run it again
 once the prefix is listed.
+The withholding check runs only when `--prefix` is given, so always pass it
+([#20](https://github.com/Integral-Productivity/ontology-tooling/issues/20) makes it fail closed).
 
 ## Renderer hooks
 
