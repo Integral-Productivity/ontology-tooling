@@ -1,0 +1,8 @@
+{
+  "origin": "https://example.github.io",
+  "prefixes": {
+    "/meta/": {"repo": "meta-ontology", "mode": "project-site", "turtle": "/meta.ttl", "title": "Meta"},
+    "/secret/": {"repo": "secret-ontology", "mode": "project-site", "turtle": "/secret.ttl", "title": "Secret", "listed": false}
+  },
+  "reserved": ["/later/"]
+}

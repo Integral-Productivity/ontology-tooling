@@ -1,0 +1,6 @@
+# Test floor list: paths are relative to this file.
+vocabularies:
+  - name: mini
+    namespace: "http://example.org/mini#"
+    url: mini.ttl
+    format: turtle

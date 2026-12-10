@@ -7,6 +7,7 @@ Run from an ontology repository's root. The ontology defaults to the one
   ontology-tooling check-iris [--site site]
   ontology-tooling validate examples/a.ttl [examples/b.ttl ...]   # inputs are merged
   ontology-tooling discover --topic T --concept L [--concept L ...]  # writes a Reuse Report
+  ontology-tooling floor-labels [--out reuse/floor-labels.json]       # builds the floor label list
 
 Exit status: 0 ok; 1 the check failed (missing pages, hub rule broken, SHACL result,
 a floor source that did not run); 2 usage. The reuse commands need no ontology.
@@ -59,6 +60,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.cmd == "discover":
         return reuse_commands.run_discover(a)
+    if a.cmd == "floor-labels":
+        return reuse_commands.run_floor_labels(a)
     ttl = a.ontology or find_ontology(Path.cwd())
     if a.cmd == "build":
         try:

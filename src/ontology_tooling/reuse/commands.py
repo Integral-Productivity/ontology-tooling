@@ -2,6 +2,7 @@
 
   ontology-tooling discover --topic T (--concept L ... | --concepts FILE) [--out FILE] [--covered-log FILE]
   ontology-tooling discover --append REPORT --concept L ...
+  ontology-tooling floor-labels [--out reuse/floor-labels.json] [--registry registry.json]
 
 ``discover`` writes a Reuse Report and exits 1 when a floor source did not run,
 naming it, because an incomplete search cannot gate a modeling decision.
@@ -9,12 +10,14 @@ naming it, because an incomplete search cannot gate a modeling decision.
 from __future__ import annotations
 
 import argparse
+import json
 import datetime as dt
 import sys
 from pathlib import Path
 
 from .. import __version__
 from . import sources as reuse_sources
+from .floor import build_floor, load_floor_sources
 from .engine import discover, read_concepts, read_log, slugify
 from .report import ReportError, dump_report, load_report, sources_not_run
 from .sources import FloorLabelsSource, HubIndexSource, LovSource, Source, SourceResult, WikidataSource
@@ -22,6 +25,7 @@ from .sources import FloorLabelsSource, HubIndexSource, LovSource, Source, Sourc
 HUB = "https://ontology.integralproductivity.com"
 DEFAULT_HUB_INDEX = f"{HUB}/reuse/index.json"
 DEFAULT_FLOOR_LABELS = f"{HUB}/reuse/floor-labels.json"
+DEFAULT_REGISTRY = "https://raw.githubusercontent.com/Integral-Productivity/ontology-hub/main/registry.json"
 
 
 class UnreadableSource(Source):
@@ -46,6 +50,11 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     d.add_argument("--floor-labels", default=DEFAULT_FLOOR_LABELS, help="path or URL of the floor label list")
     d.add_argument("--lov-url", default=None, help="LOV term search endpoint")
     d.add_argument("--wikidata-url", default=None, help="Wikidata API endpoint")
+    f = sub.add_parser("floor-labels", help="build the floor label list from the vocabularies and public hub ontologies")
+    f.add_argument("--out", type=Path, default=Path("reuse/floor-labels.json"))
+    f.add_argument("--registry", default=DEFAULT_REGISTRY, help="path or URL of the hub's registry.json")
+    f.add_argument("--hub-base", default=HUB, help="where the hub serves each ontology's Turtle file")
+    f.add_argument("--sources", type=Path, help="vocabulary list (default: the 12 shipped floor vocabularies)")
 
 
 def _load(name: str, location: str):
@@ -96,4 +105,24 @@ def run_discover(a: argparse.Namespace) -> int:
     if missing:
         print("incomplete search; these floor sources did not run: " + ", ".join(missing), file=sys.stderr)
         return 1
+    return 0
+
+
+def run_floor_labels(a: argparse.Namespace) -> int:
+    try:
+        registry = reuse_sources.read_json(a.registry, reuse_sources.fetch_json)
+    except Exception as err:  # noqa: BLE001
+        print(f"could not read the registry {a.registry}: {type(err).__name__}: {err}", file=sys.stderr)
+        return 1
+    floor, problems = build_floor(load_floor_sources(a.sources), registry, a.hub_base,
+                                  today=dt.date.today().isoformat())
+    for msg in problems:
+        print(msg, file=sys.stderr)
+    if problems:
+        print(f"{a.out} not written: fix the sources above first", file=sys.stderr)
+        return 1
+    a.out.parent.mkdir(parents=True, exist_ok=True)
+    a.out.write_text(json.dumps(floor, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    counts = ", ".join(f"{s['name']} {s['term_count']}" for s in floor["sources"])
+    print(f"wrote {a.out}: {len(floor['terms'])} terms ({counts})")
     return 0
