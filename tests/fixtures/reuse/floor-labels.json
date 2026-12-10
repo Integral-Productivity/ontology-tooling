@@ -1,0 +1,20 @@
+{
+  "$comment": "Example floor label list: vocabulary terms plus public hub ontology terms.",
+  "generated_at": "2026-12-10",
+  "sources": [
+    {"name": "skos", "kind": "vocabulary", "url": "https://www.w3.org/2009/08/skos-reference/skos.rdf", "fetched_at": "2026-12-10", "term_count": 1},
+    {"name": "org", "kind": "vocabulary", "url": "https://www.w3.org/ns/org.ttl", "fetched_at": "2026-12-10", "term_count": 1},
+    {"name": "/metawork/", "kind": "hub", "url": "https://ontology.integralproductivity.com/metawork.ttl", "fetched_at": "2026-12-10", "term_count": 1}
+  ],
+  "terms": [
+    {"iri": "http://www.w3.org/2004/02/skos/core#Concept", "vocabulary": "skos", "hub": false, "kind": "owl:Class",
+     "labels": ["Concept"], "alt_labels": ["idea"], "normalized": ["concept", "idea"],
+     "definition": "An idea or notion; a unit of thought."},
+    {"iri": "http://www.w3.org/ns/org#Organization", "vocabulary": "org", "hub": false, "kind": "owl:Class",
+     "labels": ["Organization"], "alt_labels": [], "normalized": ["organization"],
+     "definition": "Represents a collection of people organized together into a community or other social, commercial or political structure."},
+    {"iri": "https://ontology.integralproductivity.com/metawork#Group", "vocabulary": "/metawork/", "hub": true, "kind": "skos:Concept",
+     "labels": ["Meta Work Group"], "alt_labels": ["group"], "normalized": ["meta work group", "group"],
+     "definition": "A set of people who practice Meta Work together."}
+  ]
+}

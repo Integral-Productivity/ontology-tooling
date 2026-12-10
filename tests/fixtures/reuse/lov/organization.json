@@ -1,0 +1,17 @@
+{
+  "total_results": 3,
+  "page": 1,
+  "page_size": 10,
+  "queryString": "organization",
+  "results": [
+    {"prefixedName": ["org:Organization"], "uri": ["http://www.w3.org/ns/org#Organization"], "type": "class",
+     "vocabulary.prefix": ["org"], "score": 9.1,
+     "highlight": {"http://www.w3.org/2000/01/rdf-schema#label@en": ["<b>Organization</b>"]}},
+    {"prefixedName": ["foaf:Organization"], "uri": ["http://xmlns.com/foaf/0.1/Organization"], "type": "class",
+     "vocabulary.prefix": ["foaf"], "score": 8.7,
+     "highlight": {"http://www.w3.org/2000/01/rdf-schema#label@en": ["<b>Organization</b>"]}},
+    {"prefixedName": ["org:memberOf"], "uri": ["http://www.w3.org/ns/org#memberOf"], "type": "property",
+     "vocabulary.prefix": ["org"], "score": 3.2,
+     "highlight": {"http://www.w3.org/2000/01/rdf-schema#comment@en": ["member of an <b>organization</b>"]}}
+  ]
+}
