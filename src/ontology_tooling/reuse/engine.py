@@ -15,7 +15,7 @@ from pathlib import Path
 
 import yaml
 
-from .normalize import normalize_label
+from .normalize import local_name, normalize_label
 from .report import FLOOR_SOURCES, ONTOLOGY_KINDS, ROUTED_TIERS
 from .sources import Source
 
@@ -33,14 +33,10 @@ def slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", normalize_label(text)).strip("-") or "topic"
 
 
-def _local_name(iri: str) -> str:
-    return re.split(r"[#/]", iri.rstrip("#/"))[-1]
-
-
 def _names(cand: dict) -> set[str]:
     """The normalized names a candidate can match on: its label, the label without a prefix, the IRI's local name."""
     label = cand.get("label", "")
-    return {normalize_label(label), normalize_label(label.split(":")[-1]), normalize_label(_local_name(cand["iri"]))}
+    return {normalize_label(label), normalize_label(label.split(":")[-1]), normalize_label(local_name(cand["iri"]))}
 
 
 def _keys(concept: dict) -> set[str]:
@@ -73,7 +69,7 @@ def _search_term(concept: dict, sources: Sequence[Source], today: str, errors: d
                     matched = cand
             elif cand["kind"] == "wikidata-item" and hit:
                 accepted, reason = False, WIKIDATA_XREF
-                xrefs.append({"source": "wikidata", "id": _local_name(cand["iri"]), "label": cand["label"],
+                xrefs.append({"source": "wikidata", "id": local_name(cand["iri"]), "label": cand["label"],
                               "iri": cand["iri"], "description": cand.get("definition", "")})
             else:
                 accepted, reason = False, NO_LABEL_MATCH if cand["kind"] in ONTOLOGY_KINDS or not hit else NOT_ONTOLOGY

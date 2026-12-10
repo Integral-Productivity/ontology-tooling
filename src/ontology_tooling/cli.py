@@ -59,12 +59,10 @@ def main(argv: list[str] | None = None) -> int:
     reuse_commands.add_parsers(sub)
     a = p.parse_args(argv)
 
-    if a.cmd == "discover":
-        return reuse_commands.run_discover(a)
-    if a.cmd == "floor-labels":
-        return reuse_commands.run_floor_labels(a)
-    if a.cmd == "reuse-index-entry":
-        return reuse_commands.run_index_entry(a)
+    reuse = {"discover": reuse_commands.run_discover, "floor-labels": reuse_commands.run_floor_labels,
+             "reuse-index-entry": reuse_commands.run_index_entry}
+    if a.cmd in reuse:
+        return reuse[a.cmd](a)
     ttl = a.ontology or find_ontology(Path.cwd())
     if a.cmd == "build":
         try:

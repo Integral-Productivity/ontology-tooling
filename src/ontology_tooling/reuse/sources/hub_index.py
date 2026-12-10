@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from ..normalize import normalize_label
 from .base import Source, candidate
-from .floor_labels import _matches, _to_candidate
+from .floor_labels import floor_candidate, floor_matches
 
 
 class HubIndexSource(Source):
@@ -26,4 +26,4 @@ class HubIndexSource(Source):
             for e in self.index.get("entries", [])
             if e.get("normalized_label") == key and e.get("outcome") in ("reuse", "extend") and e.get("matched_iri")
         ]
-        return found + [_to_candidate(self.name, t) for t in _matches(self.floor, query, hub=True)]
+        return found + [floor_candidate(self.name, t) for t in floor_matches(self.floor, query, hub=True)]

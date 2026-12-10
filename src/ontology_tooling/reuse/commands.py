@@ -72,16 +72,20 @@ def _load(name: str, location: str):
         return None, UnreadableSource(name, f"could not read {location}: {type(err).__name__}: {err}")
 
 
+def _late_bound_fetch(url: str, timeout: float | None = None):
+    return reuse_sources.fetch_json(url, timeout=timeout)
+
+
+def _endpoint(url: str | None) -> dict:
+    return {"fetch": _late_bound_fetch, **({"base_url": url} if url else {})}
+
+
 def _sources(a: argparse.Namespace) -> list[Source]:
-    # Look the fetch function up at call time, so a test can replace it.
-    fetch = lambda url, timeout=None: reuse_sources.fetch_json(url, timeout=timeout)  # noqa: E731
-    floor, floor_err = _load("floor-labels", a.floor_labels)
-    index, index_err = _load("ontology-hub", a.hub_index)
-    lov = LovSource(fetch=fetch) if a.lov_url is None else LovSource(base_url=a.lov_url, fetch=fetch)
-    wd = WikidataSource(fetch=fetch) if a.wikidata_url is None else WikidataSource(base_url=a.wikidata_url, fetch=fetch)
+    floor, floor_err = _load(FloorLabelsSource.name, a.floor_labels)
+    index, index_err = _load(HubIndexSource.name, a.hub_index)
     return [index_err or HubIndexSource(index, floor),
             floor_err or FloorLabelsSource(floor),
-            lov, wd]
+            LovSource(**_endpoint(a.lov_url)), WikidataSource(**_endpoint(a.wikidata_url))]
 
 
 def run_discover(a: argparse.Namespace) -> int:
@@ -105,7 +109,6 @@ def run_discover(a: argparse.Namespace) -> int:
     report = discover(a.topic, concepts, _sources(a), today=dt.date.today().isoformat(),
                       tool_version=__version__, open_log=log, existing=existing)
     out = a.out or a.append or Path("docs/reuse") / f"{slugify(a.topic)}.reuse.yaml"
-    out.parent.mkdir(parents=True, exist_ok=True)
     dump_report(report, out)
     missing = sources_not_run(report)
     found = sum(t["outcome"] != "none_found" for t in report["terms"])
@@ -147,7 +150,6 @@ def run_index_entry(a: argparse.Namespace) -> int:
         print(f"no entries written: incomplete search, these floor sources did not run: {', '.join(missing)}",
               file=sys.stderr)
         return 1
-    listed = True
     if a.prefix:
         try:
             registry = reuse_sources.read_json(a.registry, reuse_sources.fetch_json)
@@ -158,13 +160,15 @@ def run_index_entry(a: argparse.Namespace) -> int:
         if entry is None:
             print(f"{a.prefix} is not a registered hub prefix", file=sys.stderr)
             return 1
-        listed = entry.get("listed", True) is not False
-    if not listed:
-        print(f"entries for {a.prefix} are withheld until the repository is public; "
-              "rerun this command once the prefix is listed")
-        return 0
-    entries = index_entries(report, report_url=a.report_url, prefix=a.prefix, listed=listed)
-    index = json.loads(a.index.read_text("utf-8")) if a.index.exists() else {"entries": []}
+        if entry.get("listed") is False:
+            print(f"entries for {a.prefix} are withheld until the repository is public; "
+                  "rerun this command once the prefix is listed")
+            return 0
+    entries = index_entries(report, report_url=a.report_url, prefix=a.prefix, listed=True)
+    try:
+        index = json.loads(a.index.read_text("utf-8"))
+    except FileNotFoundError:
+        index = {"entries": []}
     a.index.parent.mkdir(parents=True, exist_ok=True)
     a.index.write_text(json.dumps(merge_index(index, entries), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"wrote {len(entries)} entries to {a.index}")

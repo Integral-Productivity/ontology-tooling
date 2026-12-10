@@ -9,12 +9,21 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import cache
 
-_DASHES = "".join(chr(c) for c in range(0x110000) if unicodedata.category(chr(c)) == "Pd")
-_SEPARATORS = re.compile(r"[\s" + re.escape(_DASHES) + r"]+")
+
+@cache
+def _separators() -> re.Pattern:
+    dashes = "".join(chr(c) for c in range(0x110000) if unicodedata.category(chr(c)) == "Pd")
+    return re.compile(r"[\s" + re.escape(dashes) + r"]+")
 
 
 def normalize_label(label: str) -> str:
     """Return the comparison form of ``label``."""
     text = unicodedata.normalize("NFKC", label).lower()
-    return _SEPARATORS.sub(" ", text).strip()
+    return _separators().sub(" ", text).strip()
+
+
+def local_name(iri: str) -> str:
+    """The last segment of an IRI, after its final ``#`` or ``/``."""
+    return re.split(r"[#/]", iri.rstrip("#/"))[-1]

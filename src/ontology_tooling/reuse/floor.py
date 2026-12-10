@@ -9,7 +9,6 @@ source.
 """
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -17,7 +16,7 @@ import rdflib
 import yaml
 from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, SKOS
 
-from .normalize import normalize_label
+from .normalize import local_name, normalize_label
 from .sources.base import TIMEOUT, USER_AGENT
 
 SHIPPED_SOURCES = Path(__file__).with_name("floor-sources.yaml")
@@ -58,10 +57,6 @@ def _texts(graph: rdflib.Graph, subject, predicate) -> list[str]:
     return list(dict.fromkeys(str(o).strip() for o in values if str(o).strip()))
 
 
-def _local_name(iri: str) -> str:
-    return re.split(r"[#/]", iri.rstrip("#/"))[-1]
-
-
 def extract_terms(graph: rdflib.Graph, vocabulary: str, *, namespace: str | None = None, hub: bool = False,
                   exclude: tuple[str, ...] = ()) -> list[dict]:
     """One entry per class, property or SKOS concept, with its labels, alternative labels and a short definition."""
@@ -78,7 +73,7 @@ def extract_terms(graph: rdflib.Graph, vocabulary: str, *, namespace: str | None
     for iri in sorted(found):
         s = rdflib.URIRef(iri)
         labels = list(dict.fromkeys(_texts(graph, s, RDFS.label) + _texts(graph, s, SKOS.prefLabel))) or [
-            _local_name(iri)]
+            local_name(iri)]
         alt = [a for a in _texts(graph, s, SKOS.altLabel) if a not in labels]
         definition = next(iter(_texts(graph, s, SKOS.definition) + _texts(graph, s, RDFS.comment)
                                + _texts(graph, s, DCTERMS.description)), "")
@@ -91,6 +86,10 @@ def extract_terms(graph: rdflib.Graph, vocabulary: str, *, namespace: str | None
 
 def _parse(location: str, fmt: str | None) -> rdflib.Graph:
     return rdflib.Graph().parse(data=fetch_bytes(location), format=fmt or "turtle")
+
+
+def _withheld_until_public(entry: dict) -> bool:
+    return entry.get("listed") is False or not entry.get("turtle")
 
 
 def build_floor(vocabularies: list[dict], registry: dict, hub_base: str, *, today: str) -> tuple[dict, list[str]]:
@@ -112,8 +111,8 @@ def build_floor(vocabularies: list[dict], registry: dict, hub_base: str, *, toda
             continue
         add(v["name"], "vocabulary", v["url"], extract_terms(graph, v["name"], namespace=v["namespace"]))
     for prefix, entry in registry.get("prefixes", {}).items():
-        if entry.get("listed") is False or not entry.get("turtle"):
-            continue  # withheld until the ontology is public
+        if _withheld_until_public(entry):
+            continue
         url = hub_base.rstrip("/") + entry["turtle"]
         try:
             graph = _parse(url, "turtle")

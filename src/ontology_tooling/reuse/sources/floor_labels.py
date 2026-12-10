@@ -10,12 +10,12 @@ from ..normalize import normalize_label
 from .base import Source, candidate
 
 
-def _matches(floor: dict, query: str, hub: bool) -> list[dict]:
+def floor_matches(floor: dict, query: str, hub: bool) -> list[dict]:
     key = normalize_label(query)
     return [t for t in floor.get("terms", []) if bool(t.get("hub")) == hub and key in t.get("normalized", [])]
 
 
-def _to_candidate(source: str, term: dict) -> dict:
+def floor_candidate(source: str, term: dict) -> dict:
     label = (term.get("labels") or term.get("alt_labels") or [term["iri"]])[0]
     return candidate(source, term["iri"], label, term["kind"], term.get("definition", ""), term.get("vocabulary"))
 
@@ -27,4 +27,4 @@ class FloorLabelsSource(Source):
         self.floor = floor
 
     def _search_one(self, query: str) -> list[dict]:
-        return [_to_candidate(self.name, t) for t in _matches(self.floor, query, hub=False)]
+        return [floor_candidate(self.name, t) for t in floor_matches(self.floor, query, hub=False)]
