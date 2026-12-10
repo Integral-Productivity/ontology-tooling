@@ -3,6 +3,7 @@
   ontology-tooling discover --topic T (--concept L ... | --concepts FILE) [--out FILE] [--covered-log FILE]
   ontology-tooling discover --append REPORT --concept L ...
   ontology-tooling floor-labels [--out reuse/floor-labels.json] [--registry registry.json]
+  ontology-tooling reuse-index-entry REPORT --report-url URL [--prefix /name/] [--index reuse/index.json]
 
 ``discover`` writes a Reuse Report and exits 1 when a floor source did not run,
 naming it, because an incomplete search cannot gate a modeling decision.
@@ -18,6 +19,7 @@ from pathlib import Path
 from .. import __version__
 from . import sources as reuse_sources
 from .floor import build_floor, load_floor_sources
+from .index import index_entries, merge_index
 from .engine import discover, read_concepts, read_log, slugify
 from .report import ReportError, dump_report, load_report, sources_not_run
 from .sources import FloorLabelsSource, HubIndexSource, LovSource, Source, SourceResult, WikidataSource
@@ -55,6 +57,12 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     f.add_argument("--registry", default=DEFAULT_REGISTRY, help="path or URL of the hub's registry.json")
     f.add_argument("--hub-base", default=HUB, help="where the hub serves each ontology's Turtle file")
     f.add_argument("--sources", type=Path, help="vocabulary list (default: the 12 shipped floor vocabularies)")
+    i = sub.add_parser("reuse-index-entry", help="add a Reuse Report's terms to the hub index")
+    i.add_argument("report", type=Path)
+    i.add_argument("--report-url", required=True, help="where the report is published (the entries link to it)")
+    i.add_argument("--prefix", help="the hub prefix of the ontology the report belongs to, e.g. /metawork/")
+    i.add_argument("--index", type=Path, default=Path("reuse/index.json"))
+    i.add_argument("--registry", default=DEFAULT_REGISTRY, help="path or URL of the hub's registry.json")
 
 
 def _load(name: str, location: str):
@@ -125,4 +133,39 @@ def run_floor_labels(a: argparse.Namespace) -> int:
     a.out.write_text(json.dumps(floor, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     counts = ", ".join(f"{s['name']} {s['term_count']}" for s in floor["sources"])
     print(f"wrote {a.out}: {len(floor['terms'])} terms ({counts})")
+    return 0
+
+
+def run_index_entry(a: argparse.Namespace) -> int:
+    try:
+        report = load_report(a.report)
+    except ReportError as err:
+        print(f"no entries written: {err}", file=sys.stderr)
+        return 1
+    missing = sources_not_run(report)
+    if missing:
+        print(f"no entries written: incomplete search, these floor sources did not run: {', '.join(missing)}",
+              file=sys.stderr)
+        return 1
+    listed = True
+    if a.prefix:
+        try:
+            registry = reuse_sources.read_json(a.registry, reuse_sources.fetch_json)
+        except Exception as err:  # noqa: BLE001
+            print(f"could not read the registry {a.registry}: {type(err).__name__}: {err}", file=sys.stderr)
+            return 1
+        entry = registry.get("prefixes", {}).get(a.prefix)
+        if entry is None:
+            print(f"{a.prefix} is not a registered hub prefix", file=sys.stderr)
+            return 1
+        listed = entry.get("listed", True) is not False
+    if not listed:
+        print(f"entries for {a.prefix} are withheld until the repository is public; "
+              "rerun this command once the prefix is listed")
+        return 0
+    entries = index_entries(report, report_url=a.report_url, prefix=a.prefix, listed=listed)
+    index = json.loads(a.index.read_text("utf-8")) if a.index.exists() else {"entries": []}
+    a.index.parent.mkdir(parents=True, exist_ok=True)
+    a.index.write_text(json.dumps(merge_index(index, entries), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"wrote {len(entries)} entries to {a.index}")
     return 0

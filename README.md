@@ -31,7 +31,7 @@ the package names a host.
 `requirements.txt`:
 
 ```
-ontology-tooling @ git+https://github.com/Integral-Productivity/ontology-tooling@v0.3.0
+ontology-tooling @ git+https://github.com/Integral-Productivity/ontology-tooling@v0.4.0
 ```
 
 `.github/workflows/pages.yml`:
@@ -44,7 +44,7 @@ on:
   workflow_dispatch:  # release-pages.yml needs it
 jobs:
   pages:
-    uses: Integral-Productivity/ontology-tooling/.github/workflows/pages.yml@v0.3.0
+    uses: Integral-Productivity/ontology-tooling/.github/workflows/pages.yml@v0.4.0
     permissions: { contents: read, pages: write, id-token: write }
     # with:
     #   site-class: site_hooks:MySite          # renderer hooks, in tools/site_hooks.py
@@ -60,7 +60,7 @@ on:
   pull_request:
 jobs:
   validate:
-    uses: Integral-Productivity/ontology-tooling/.github/workflows/validate.yml@v0.3.0
+    uses: Integral-Productivity/ontology-tooling/.github/workflows/validate.yml@v0.4.0
     with:
       examples: |
         examples/valid-groups.ttl
@@ -76,7 +76,7 @@ on:
     tags: ['v*.*.*']
 jobs:
   release-pages:
-    uses: Integral-Productivity/ontology-tooling/.github/workflows/release-pages.yml@v0.3.0
+    uses: Integral-Productivity/ontology-tooling/.github/workflows/release-pages.yml@v0.4.0
     permissions:
       actions: write
 ```
@@ -115,6 +115,59 @@ ontology-tooling validate examples/a.ttl examples/b.ttl
 ```
 
 Exit status 0 is success, 1 is a failed check, 2 is a usage error.
+
+## Reuse discovery
+
+Before an ontology mints a new term, search for an existing one to reuse or extend.
+The search is recorded as a **Reuse Report** (`*.reuse.yaml`, schema in
+`src/ontology_tooling/reuse/reuse-report.schema.json`), including the terms for which
+nothing was found. These commands need no ontology file.
+
+Every deep search runs a fixed floor of sources: the ontology-hub reuse index and our
+public hub ontologies, the saved label list of 12 general vocabularies (schema.org,
+PROV-O, ORG, QUDT, DCTERMS, OWL-Time, SIOC, FOAF, SKOS, GeoSPARQL, DCAT, ODRL), the
+Linked Open Vocabularies (LOV) term search and Wikidata. A search in which one of
+these did not answer is incomplete: the report says so and the command exits 1.
+
+Outcomes per term: `reuse` (an equivalent ontology term), `extend` (a broader ontology
+term to subclass or narrow), or `none_found`. A label match proposes `extend`; change
+it to `reuse` after comparing the definitions, and record why on the candidate. A
+Wikidata item alone is a cross-reference, never a match.
+
+`discover` searches the floor sources and writes a report:
+
+```bash
+ontology-tooling discover --topic holarchy --concept holon --concept "nested hierarchy"
+# writes docs/reuse/holarchy.reuse.yaml
+ontology-tooling discover --append docs/reuse/holarchy.reuse.yaml --concept holarchy
+```
+
+Options: `--concepts FILE` (YAML list, or CSV with `label,alt_labels,definition` and
+alternative labels split by `;`), `--out FILE`, `--covered-log FILE` (open labels from
+the run-time unsearched log; those matched by a searched concept are recorded as
+covered).
+
+`floor-labels` rebuilds the saved label list from the vocabularies' published RDF files
+and the hub's listed ontologies (a `listed: false` prefix is left out):
+
+```bash
+ontology-tooling floor-labels --registry registry.json --out reuse/floor-labels.json
+```
+
+It exits 1 and writes nothing when a vocabulary cannot be downloaded or yields no
+terms, and names it.
+
+`reuse-index-entry` adds a report's terms to the hub index, one entry per term:
+
+```bash
+ontology-tooling reuse-index-entry docs/reuse/holarchy.reuse.yaml \
+  --report-url https://github.com/<owner>/<repo>/blob/main/docs/reuse/holarchy.reuse.yaml \
+  --prefix /holarchy/ --registry registry.json --index reuse/index.json
+```
+
+An invalid or incomplete report gives no entries and exit status 1. For a `listed: false`
+prefix the entries are withheld until the repository is public (exit 0); run it again
+once the prefix is listed.
 
 ## Renderer hooks
 
