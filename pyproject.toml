@@ -9,10 +9,10 @@ description = "Shared site build, IRI-to-file check and SHACL validation for Int
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
-dependencies = ["rdflib>=7.0", "pyshacl>=0.26"]
+dependencies = ["rdflib>=7.0", "pyshacl>=0.26", "pyyaml>=6", "jsonschema>=4.18"]
 
 [project.optional-dependencies]
-test = ["pytest>=8", "pyyaml>=6"]
+test = ["pytest>=8", "pytest-bdd>=7"]
 
 [project.scripts]
 ontology-tooling = "ontology_tooling.cli:main"
@@ -24,5 +24,10 @@ Decision = "https://github.com/Integral-Productivity/metawork-ontology/blob/main
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"ontology_tooling.reuse" = ["*.json", "*.yaml"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["live: calls the real LOV and Wikidata APIs; run with -m live"]
+addopts = "-m 'not live'"
