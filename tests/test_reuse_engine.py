@@ -104,3 +104,55 @@ def test_unreadable_hub_index_means_not_run(tmp_path, monkeypatch):
                    "--hub-index", str(tmp_path / "missing.json"), "--floor-labels", str(fixtures / "floor-labels.json")])
     assert status == 1
     assert "ontology-hub" in out.read_text()
+
+
+def _report_with(sources, label="holon"):
+    return {"topic": "t", "slug": "t", "searched_at": "d", "tool_version": "0", "sources": sources,
+            "terms": [{"label": label}], "logged_terms_covered": []}
+
+
+def test_append_of_only_known_labels_searches_nothing_and_keeps_the_old_sources():
+    old = _report_with([{"name": "ontology-hub", "ran": True}, {"name": "floor-labels", "ran": True}])
+    down = [Fixed("lov", error="HTTPError 404"), Fixed("wikidata", error="HTTPError 404")]
+    report = discover(None, [{"label": "Holon"}], down, today="d", tool_version="0", existing=old)
+    assert report["sources"] == old["sources"]
+
+
+def test_merge_marks_a_source_missing_from_the_old_report_not_run():
+    merged = _merge_sources([{"name": "ontology-hub", "ran": True}],
+                            [{"name": "ontology-hub", "ran": True}, {"name": "lov", "ran": True}])
+    lov = next(s for s in merged if s["name"] == "lov")
+    assert lov["ran"] is False and lov["reason"]
+
+
+def test_blank_yaml_labels_are_dropped(tmp_path):
+    yml = tmp_path / "c.yaml"
+    yml.write_text("- label: ''\n- '   '\n- Holon\n")
+    assert [c["label"] for c in read_concepts(yml)] == ["Holon"]
+
+
+def test_a_blank_concept_flag_is_a_usage_error(tmp_path):
+    assert main(["discover", "--topic", "t", "--concept", "  ", "--out", str(tmp_path / "r.yaml")]) == 2
+
+
+def _offline(monkeypatch, failing=()):
+    fixtures = Path(__file__).parent / "fixtures" / "reuse"
+    empty = {n: json.loads((fixtures / n / "empty.json").read_text()) for n in ("lov", "wikidata")}
+
+    def fetch(url, timeout=None):
+        name = "lov" if "lov" in url else "wikidata"
+        if name in failing:
+            raise OSError("down")
+        return empty[name]
+    monkeypatch.setattr("ontology_tooling.reuse.sources.fetch_json", fetch)
+    return ["--hub-index", str(fixtures / "index.json"), "--floor-labels", str(fixtures / "floor-labels.json")]
+
+
+def test_append_refuses_to_write_when_a_source_fails(tmp_path, monkeypatch, capsys):
+    out = tmp_path / "r.yaml"
+    assert main(["discover", "--topic", "t", "--concept", "zzzq", "--out", str(out), *_offline(monkeypatch)]) == 0
+    before = out.read_text()
+    status = main(["discover", "--append", str(out), "--concept", "zzzr", *_offline(monkeypatch, failing=("lov",))])
+    assert status == 1
+    assert out.read_text() == before
+    assert "lov" in capsys.readouterr().err

@@ -89,7 +89,7 @@ def _sources(a: argparse.Namespace) -> list[Source]:
 
 
 def run_discover(a: argparse.Namespace) -> int:
-    concepts = [{"label": c, "alt_labels": []} for c in a.concept]
+    concepts = [{"label": c.strip(), "alt_labels": []} for c in a.concept if c.strip()]
     if a.concepts:
         concepts += read_concepts(a.concepts)
     if not concepts:
@@ -108,9 +108,16 @@ def run_discover(a: argparse.Namespace) -> int:
     log = read_log(a.covered_log) if a.covered_log else []
     report = discover(a.topic, concepts, _sources(a), today=dt.date.today().isoformat(),
                       tool_version=__version__, open_log=log, existing=existing)
+    missing = sources_not_run(report)
+    if existing is not None:
+        newly_missing = [name for name in missing if name not in sources_not_run(existing)]
+        if newly_missing:
+            # Writing would mark sources not run for terms they already covered, and a later
+            # --append could not clear that, so keep the old report as it is.
+            print("not appended; these floor sources did not run: " + ", ".join(newly_missing), file=sys.stderr)
+            return 1
     out = a.out or a.append or Path("docs/reuse") / f"{slugify(a.topic)}.reuse.yaml"
     dump_report(report, out)
-    missing = sources_not_run(report)
     found = sum(t["outcome"] != "none_found" for t in report["terms"])
     print(f"wrote {out}: {len(report['terms'])} terms, {found} with a reuse or extend candidate")
     if missing:
